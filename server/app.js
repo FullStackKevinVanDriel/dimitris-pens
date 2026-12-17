@@ -629,6 +629,46 @@ app.post(
   }),
 );
 
+/* ---------------- contact form (#77) ---------------- */
+app.post(
+  "/api/contact",
+  wrap(async (req, res) => {
+    const b = req.body || {};
+    const name = String(b.name || "").trim().slice(0, 120);
+    const emailAddr = String(b.email || "").trim().toLowerCase();
+    const message = String(b.message || "").trim().slice(0, 5000);
+    if (!name) throw httpError(422, "your name is required");
+    if (!EMAIL_RE.test(emailAddr) || emailAddr.length > 200)
+      throw httpError(422, "a valid email is required");
+    if (!message) throw httpError(422, "a message is required");
+    const s = await settings.getAll();
+    await pool.query(
+      "INSERT INTO contact_messages (id, name, email, message) VALUES ($1, $2, $3, $4)",
+      [uid("cm"), pii.encrypt(name), pii.encrypt(emailAddr), pii.encrypt(message)]);
+    // A copy goes straight to the shop inbox when email is configured;
+    // the stored message is the record either way.
+    await email.sendDirect({
+      to: s.alert_recipient,
+      subject: `Contact form — ${name}`,
+      text: `From: ${name} <${emailAddr}>\n\n${message}`
+    });
+    res.status(201).json({ ok: true });
+  }),
+);
+
+app.get(
+  "/api/admin/contact-messages",
+  requireAdmin,
+  wrap(async (req, res) => {
+    const { rows } = await pool.query(
+      "SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 200");
+    res.json(rows.map((r) => ({
+      id: r.id, created_at: r.created_at,
+      name: pii.decrypt(r.name), email: pii.decrypt(r.email), message: pii.decrypt(r.message)
+    })));
+  }),
+);
+
 /* ---------------- quote (server totals for display + payment amount) ---------------- */
 async function priceItems(db, items, lock) {
   if (!Array.isArray(items) || !items.length) throw httpError(422, "no items");

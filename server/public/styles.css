@@ -221,6 +221,10 @@ main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
 .shows { margin-top: 40px; }
 .show-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
 .show-list li { font-size: 15px; }
+.contact { margin-top: 40px; }
+.contact-form { display: grid; gap: 10px; max-width: 560px; }
+.contact-form label { display: grid; gap: 4px; font-size: 14px; }
+.contact-form input, .contact-form textarea { font: inherit; padding: 8px; }
 .about {
   max-width: 640px; margin: 64px auto 0; text-align: center;
   border-top: 1px solid var(--rule); padding-top: 28px;

@@ -291,6 +291,16 @@ async function apiTests() {
   await api("POST", "/api/subscribe", { email: "list.fan@example.com" }, 200, anon);
   assert(fakeResend.emails.length === 1 && fakeResend.emails[0].body.to[0] === "list.fan@example.com",
     "one welcome email, to the normalized address");
+  fakeResend.emails.length = 0; // the contact step counts its own email from zero
+
+  step("api: contact form stores the message, validates input");
+  let c = await api("POST", "/api/contact", { name: "Smoke Tester", email: "smoke@example.com", message: "Do you make left-handed nibs?" }, 201, anon);
+  assert(c.data.ok === true, "contact accepted");
+  await api("POST", "/api/contact", { name: "x", email: "not-an-email", message: "hi" }, 422, anon);
+  await api("POST", "/api/contact", { name: "x", email: "a@b.co", message: "" }, 422, anon);
+  await api("GET", "/api/admin/contact-messages", undefined, 401, anon);
+  assert(fakeResend.emails.length === 1 && fakeResend.emails[0].body.to[0] === "orders@dimitris-pens.local",
+    "contact copy emailed to the shop inbox");
   fakeResend.emails.length = 0; // later steps count order emails from zero
 
   step("api: product CRUD");

@@ -57,9 +57,10 @@ async function deliverAlert(alertId) {
   return { status, error };
 }
 
-/* Send one email right away (welcome mail, contact copies) — these have
- * no order, so they don't belong in the shipping_alerts outbox.
- * Never throws; without a Resend key the mail is simply not sent. */
+/* Send one email right away (contact-form copies, welcome mail) — these
+ * have no order, so they don't belong in the shipping_alerts outbox.
+ * Never throws; without a Resend key the mail is simply not sent and the
+ * caller keeps its own stored copy. */
 async function sendDirect({ to, subject, text }) {
   if (!enabled()) return { status: "queued" };
   try {
