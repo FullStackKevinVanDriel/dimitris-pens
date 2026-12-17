@@ -218,6 +218,9 @@ main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
 .price-edit input { width: 70px; padding: 4px 6px; border: 1px solid var(--rule); font-size: 14px; }
 
 /* ---------- About / footer ---------- */
+.shows { margin-top: 40px; }
+.show-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.show-list li { font-size: 15px; }
 .about {
   max-width: 640px; margin: 64px auto 0; text-align: center;
   border-top: 1px solid var(--rule); padding-top: 28px;
