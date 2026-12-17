@@ -606,7 +606,7 @@ async function browserTests() {
   step("browser: shop renders from API");
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   await page.locator(".card").first().waitFor({ timeout: 10000 });
-  assert((await page.locator(".card").count()) === 7, "7 product cards");
+  assert((await page.locator(".card").count()) === 11, "11 product cards");
   await axeCheck(page, "shop page");
 
   step("browser: cart + checkout + mock pay");
