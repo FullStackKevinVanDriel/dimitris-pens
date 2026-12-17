@@ -3,7 +3,7 @@
  * Env (all optional; without RESEND_API_KEY alerts just stay "queued" in
  * the admin Outbox, exactly as before):
  *   RESEND_API_KEY   Resend API key (Vercel: Sensitive env var)
- *   RESEND_FROM      sender, default "Dimitris Pens <onboarding@resend.dev>".
+ *   RESEND_FROM      sender, default "Bluegrass Artisans LLC <onboarding@resend.dev>".
  *                    onboarding@resend.dev can only send to the Resend
  *                    account's own email; verify a domain to send elsewhere.
  *   RESEND_API_URL   override for tests (default https://api.resend.com/emails)
@@ -19,7 +19,7 @@ const { pool } = require("./db");
 const pii = require("./crypto");
 
 const API_URL = process.env.RESEND_API_URL || "https://api.resend.com/emails";
-const FROM = process.env.RESEND_FROM || "Dimitris Pens <onboarding@resend.dev>";
+const FROM = process.env.RESEND_FROM || "Bluegrass Artisans LLC <onboarding@resend.dev>";
 const enabled = () => Boolean(process.env.RESEND_API_KEY);
 
 async function deliverAlert(alertId) {
