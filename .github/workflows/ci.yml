@@ -1,22 +1,23 @@
 name: CI
 
 # Runs migrations + the full smoke test (API + headless Chromium) against a
-# throwaway Postgres on every PR into development and on every push to
-# development, test and main.
+# throwaway Postgres on every PR into development or test and on every
+# push to development, test and main.
 #
-# Not on PRs into test or main: those are promotion PRs (development -> test,
-# test -> main) opened by the promote workflows with GITHUB_TOKEN. GitHub
-# doesn't start pull_request runs for them (one once showed as a zero-job
-# failure, #27), but their head is a commit the push run already checked,
-# so its "smoke" check shows on the promotion PR and satisfies the required
-# check. Any other PR into test or main gets no smoke check and stays blocked.
+# PRs into test run smoke directly (#97): feature PRs land in test, and test's
+# branch protection requires the smoke check. Promotion PRs (development ->
+# test, test -> main) are opened by the promote workflows with GITHUB_TOKEN;
+# GitHub doesn't start pull_request runs for them (one once showed as a
+# zero-job failure, #27), but their head is a commit the push run already
+# checked, so its smoke check shows on the promotion PR and satisfies the
+# required check. PRs into main still get no run of their own.
 #
 # A passing push run on test triggers "Deploy preview (test)"; on main,
 # "Deploy production". development isn't deployed; it's what localhost runs.
 
 on:
   pull_request:
-    branches: [development]
+    branches: [development, test]
   push:
     branches: [development, test, main]
   workflow_dispatch:
@@ -31,7 +32,7 @@ concurrency:
 jobs:
   # Only on PRs into development: feature/ or fix/ branch, closes an open issue (#49).
   pr-rules:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.base_ref == 'development'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
