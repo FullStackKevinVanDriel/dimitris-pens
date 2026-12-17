@@ -234,7 +234,7 @@ const FIELDS = [
     group: "Pricing",
     label: "Sales tax by state (e.g. WA=6.5)",
     type: "rates",
-    default: { WA: 0.065, CA: 0.0725, OR: 0, NY: 0.08, TX: 0.0625 },
+    default: { WA: 0.065, CA: 0.0725, OR: 0, NY: 0.08, TX: 0.0625, KY: 0.06 },
   },
   {
     key: "default_tax",
