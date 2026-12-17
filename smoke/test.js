@@ -795,7 +795,7 @@ async function browserTests() {
   const beforeReload = await names();
   await page.reload({ waitUntil: "networkidle" });
   assert((await names()).join() === beforeReload.join(), "order kept after reload");
-  const pencils = () => page.locator("#productGrid .card", { has: page.locator(".card-cat", { hasText: "Pencils" }) }).locator("h3").allTextContents();
+  const pencils = () => page.locator("#productGrid .card", { has: page.locator(".card-cat", { hasText: "Slim Line — Wood" }) }).locator("h3").allTextContents();
   const allBefore = await names();
   await page.locator('#categoryNav button[data-cat="c1"]').click();
   const fountain = await names();
