@@ -230,9 +230,9 @@ async function apiTests() {
   let r = await api("GET", "/api/health", undefined, 200);
   assert(r.data.ok === true, "health ok");
   r = await api("GET", "/api/products", undefined, 200);
-  assert(r.data.length === 7, `7 seeded products (got ${r.data.length})`);
+  assert(r.data.length === 11, `11 seeded products (got ${r.data.length})`);
   const p1 = r.data.find((p) => p.id === "p1");
-  assert(p1.name === "The Meridian" && p1.price_cents === 18500, "p1 seed correct");
+  assert(p1.name === "Magnetic Vertex (Gold)" && p1.price_cents === 15500, "p1 seed correct");
   r = await api("GET", "/api/categories", undefined, 200);
   assert(r.data.length === 3, "3 seeded categories");
 
