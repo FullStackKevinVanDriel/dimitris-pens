@@ -1149,6 +1149,26 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
     err.hidden = false;
   }
 });
+document.getElementById("contactForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const err = document.getElementById("contactError");
+  err.hidden = true;
+  try {
+    const r = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) throw new Error(data.error || "could not send");
+    form.reset();
+    document.getElementById("contactDone").hidden = false;
+  } catch (ex) {
+    err.textContent = "Sorry, that didn't send: " + ex.message;
+    err.hidden = false;
+  }
+});
 document.getElementById("toPaymentBtn").addEventListener("click", gotoPaymentStep);
 document.getElementById("backToAddrBtn").addEventListener("click", () => {
   document.getElementById("payStep2").hidden = true;

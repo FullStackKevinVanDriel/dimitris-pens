@@ -94,6 +94,19 @@
     handwritten test card. If a pen is sold out, it is gone — the next batch
     is never quite the same.</p></div>
   </section>
+  <section class="contact" id="contact">
+    <h2>Get in touch</h2>
+    <p>Questions about a pen, a custom order, or a show? Send a note and
+    we will get back to you.</p>
+    <form id="contactForm" class="contact-form" novalidate>
+      <label>Your name <input name="name" required maxlength="120" autocomplete="name"></label>
+      <label>Email <input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+      <label>Message <textarea name="message" rows="4" required maxlength="5000"></textarea></label>
+      <div class="pay-error" id="contactError" role="alert" hidden></div>
+      <p class="hint" id="contactDone" hidden>Thank you — your message is on its way.</p>
+      <button type="submit" class="primary-btn">Send message</button>
+    </form>
+  </section>
 </main>
 
 <footer>
