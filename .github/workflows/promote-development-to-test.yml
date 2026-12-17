@@ -41,7 +41,7 @@ jobs:
           fi
           COMMITS=$(git log --oneline origin/test..origin/development | head -10)
           {
-            echo "Promotes development to test. After merge, CI runs on test and Deploy preview (test) deploys https://dimitris-pens-test.vercel.app."
+            echo "Promotes development to test. After merge, CI runs on test and Deploy preview (test) deploys https://bluegrass-artisans-llc-test.vercel.app."
             echo
             echo "Commits included:"
             echo '```'
