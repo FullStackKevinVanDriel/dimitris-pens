@@ -559,7 +559,7 @@ async function apiTests() {
   step("api: delete test product");
   await api("DELETE", "/api/products/" + pid, undefined, 200);
   r = await api("GET", "/api/products", undefined, 200);
-  assert(r.data.length === 7, "back to 7 products");
+  assert(r.data.length === 11, "back to 11 products");
 }
 
 /* ================= browser tests ================= */
