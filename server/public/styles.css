@@ -228,6 +228,9 @@ main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
 }
 .about p { color: var(--ink-soft); font-size: 15px; }
 footer { text-align: center; padding: 0 20px 40px; color: var(--ink-soft); font-size: 13px; }
+.signup-form { display: grid; gap: 8px; justify-items: center; margin-bottom: 16px; }
+.signup-row { display: inline-flex; gap: 8px; }
+.signup-row input { font: inherit; padding: 8px; min-width: 240px; }
 .footer-rule { border-top: 1px solid var(--rule); max-width: 860px; margin: 0 auto 18px; }
 .fineprint a { color: var(--sold); text-decoration: none; }
 .fineprint a:hover { color: var(--ink-soft); }

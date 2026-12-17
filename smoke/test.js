@@ -285,6 +285,14 @@ async function apiTests() {
   r = await api("GET", "/api/settings", undefined, 200, anon);
   assert(r.data.values.ship_standard_cents === 695, "null resets to default");
 
+  step("api: mailing-list sign-up dedupes and welcomes once");
+  await api("POST", "/api/subscribe", { email: "not-an-email" }, 422, anon);
+  await api("POST", "/api/subscribe", { email: "List.Fan@Example.com" }, 200, anon);
+  await api("POST", "/api/subscribe", { email: "list.fan@example.com" }, 200, anon);
+  assert(fakeResend.emails.length === 1 && fakeResend.emails[0].body.to[0] === "list.fan@example.com",
+    "one welcome email, to the normalized address");
+  fakeResend.emails.length = 0; // later steps count order emails from zero
+
   step("api: product CRUD");
   r = await api("POST", "/api/products", {
     name: "API Test Pen", price_cents: 9999, category_id: "c1",

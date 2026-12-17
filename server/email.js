@@ -57,4 +57,27 @@ async function deliverAlert(alertId) {
   return { status, error };
 }
 
-module.exports = { deliverAlert, enabled };
+/* Send one email right away (welcome mail, contact copies) — these have
+ * no order, so they don't belong in the shipping_alerts outbox.
+ * Never throws; without a Resend key the mail is simply not sent. */
+async function sendDirect({ to, subject, text }) {
+  if (!enabled()) return { status: "queued" };
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.RESEND_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ from: FROM, to: [to], subject, text }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) return { status: "sent", providerId: data.id || null };
+    return { status: "failed", error: `HTTP ${r.status}: ${String(data.message || data.error || "").slice(0, 200)}` };
+  } catch (e) {
+    return { status: "failed", error: e.name === "TimeoutError" ? "timed out" : String(e.message).slice(0, 200) };
+  }
+}
+
+module.exports = { deliverAlert, enabled, sendDirect };
