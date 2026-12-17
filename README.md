@@ -1,4 +1,4 @@
-# Dimitris Pens — custom pen shop
+# Bluegrass Artisans LLC — custom pen shop
 
 Full-stack shop: Express API + Postgres, with the static frontend served by
 the same app. No localStorage for shop data — products, categories,
@@ -10,8 +10,8 @@ inventory, orders, and shipping alerts all live in Postgres.
 npm install
 docker run -d --name dp-pg -e POSTGRES_PASSWORD=penstest -p 5432:5432 postgres:16
 npm run setup      # writes .env: asks for an admin password, generates the PII key
-npm run migrate    # create/upgrade the schema (seeds 7 pens + 3 categories into an empty shop)
-npm start          # → http://localhost:3001  (admin: footer "Admin" link or /?admin=1)
+npm run migrate    # create/upgrade the schema (seeds the 11-model catalog + 3 categories into an empty shop)
+npm start          # → http://localhost:3001  (admin: open /?admin=1; there is no public Admin link)
 ```
 (`npm run dev` = migrate + start.)
 Prices are integer cents; tax + shipping are computed server-side.
@@ -91,8 +91,8 @@ test) passes on a push:
 
 | Branch | Workflow | Goes to |
 | --- | --- | --- |
-| `test` | Deploy preview (test) | Vercel Preview, at https://dimitris-pens-test.vercel.app |
-| `main` | Deploy production | https://dimitris-pens.vercel.app |
+| `test` | Deploy preview (test) | Vercel Preview, at https://bluegrass-artisans-llc-test.vercel.app (old address https://dimitris-pens-test.vercel.app still points there) |
+| `main` | Deploy production | https://bluegrass-artisans-llc.vercel.app (old address https://dimitris-pens.vercel.app still works) |
 
 Both can be run by hand (Actions -> the workflow -> Run workflow) to
 redeploy. They need the repo secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and

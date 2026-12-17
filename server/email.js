@@ -3,7 +3,7 @@
  * Env (all optional; without RESEND_API_KEY alerts just stay "queued" in
  * the admin Outbox, exactly as before):
  *   RESEND_API_KEY   Resend API key (Vercel: Sensitive env var)
- *   RESEND_FROM      sender, default "Dimitris Pens <onboarding@resend.dev>".
+ *   RESEND_FROM      sender, default "Bluegrass Artisans LLC <onboarding@resend.dev>".
  *                    onboarding@resend.dev can only send to the Resend
  *                    account's own email; verify a domain to send elsewhere.
  *   RESEND_API_URL   override for tests (default https://api.resend.com/emails)
@@ -19,7 +19,7 @@ const { pool } = require("./db");
 const pii = require("./crypto");
 
 const API_URL = process.env.RESEND_API_URL || "https://api.resend.com/emails";
-const FROM = process.env.RESEND_FROM || "Dimitris Pens <onboarding@resend.dev>";
+const FROM = process.env.RESEND_FROM || "Bluegrass Artisans LLC <onboarding@resend.dev>";
 const enabled = () => Boolean(process.env.RESEND_API_KEY);
 
 async function deliverAlert(alertId) {
@@ -57,4 +57,28 @@ async function deliverAlert(alertId) {
   return { status, error };
 }
 
-module.exports = { deliverAlert, enabled };
+/* Send one email right away (contact-form copies, welcome mail) — these
+ * have no order, so they don't belong in the shipping_alerts outbox.
+ * Never throws; without a Resend key the mail is simply not sent and the
+ * caller keeps its own stored copy. */
+async function sendDirect({ to, subject, text }) {
+  if (!enabled()) return { status: "queued" };
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.RESEND_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ from: FROM, to: [to], subject, text }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) return { status: "sent", providerId: data.id || null };
+    return { status: "failed", error: `HTTP ${r.status}: ${String(data.message || data.error || "").slice(0, 200)}` };
+  } catch (e) {
+    return { status: "failed", error: e.name === "TimeoutError" ? "timed out" : String(e.message).slice(0, 200) };
+  }
+}
+
+module.exports = { deliverAlert, enabled, sendDirect };

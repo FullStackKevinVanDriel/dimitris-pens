@@ -28,7 +28,7 @@ const FIELDS = [
     label: "Browser tab title",
     type: "text",
     max: 80,
-    default: "Dimitris Pens — Fine Writing Instruments",
+    default: "Bluegrass Artisans LLC — Fine Writing Instruments",
   },
   {
     key: "est_line",
@@ -44,7 +44,7 @@ const FIELDS = [
     label: "Shop name",
     type: "text",
     max: 60,
-    default: "Dimitris Pens",
+    default: "Bluegrass Artisans LLC",
   },
   {
     key: "tagline",
@@ -87,7 +87,7 @@ const FIELDS = [
     label: "Footer line",
     type: "text",
     max: 160,
-    default: "Dimitris Pens · 412 Inkwell Lane, Olympia, WA 98501",
+    default: "Bluegrass Artisans LLC · 412 Inkwell Lane, Olympia, WA 98501",
   },
   {
     key: "footer_fineprint",
@@ -234,7 +234,7 @@ const FIELDS = [
     group: "Pricing",
     label: "Sales tax by state (e.g. WA=6.5)",
     type: "rates",
-    default: { WA: 0.065, CA: 0.0725, OR: 0, NY: 0.08, TX: 0.0625 },
+    default: { WA: 0.065, CA: 0.0725, OR: 0, NY: 0.08, TX: 0.0625, KY: 0.06 },
   },
   {
     key: "default_tax",
