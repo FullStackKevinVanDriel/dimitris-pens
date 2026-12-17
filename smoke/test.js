@@ -360,11 +360,11 @@ async function apiTests() {
   assert(r.data.code === "card_declined", "0002 card declined");
 
   step("api: order creates, decrements inventory, server-side totals");
-  // p1 x2 @18500 + p4 x1 @8500 = 45500 subtotal; WA tax 6.5% = 2958 (rounded);
-  // subtotal >= $75 -> FREE standard shipping; total = 48458
+  // p1 x2 @15500 + p4 x1 @7900 = 38900 subtotal; WA tax 6.5% = 2529 (rounded);
+  // subtotal >= $75 -> FREE standard shipping; total = 41429
   const orderItems = [{ product_id: "p1", qty: 2 }, { product_id: "p4", qty: 1 }];
   r = await api("POST", "/api/orders/quote", { items: orderItems, state: "WA", ship_method: "standard" }, 200);
-  assert(r.data.total_cents === 48458, "quote total 48458");
+  assert(r.data.total_cents === 41429, "quote total 41429");
   const buyer = { name: "Api Buyer", street: "1 Test Ln", city: "Olympia", state: "WA", zip: "98501" };
   const buyerEmail = "api.buyer@example.com";
   await api("POST", "/api/orders", { items: orderItems, address: buyer, email: "not-an-email", payment_id: "pi_mock_forged" }, 422);
@@ -375,17 +375,17 @@ async function apiTests() {
   await api("POST", "/api/orders", { items: orderItems, address: buyer, email: buyerEmail, payment_id: r.data.id }, 409);
   assert(true, "underpaid order -> 409");
   r = await api("POST", "/api/payments/mock",
-    { amount_cents: 48458, card: { number: "4242424242424242" } }, 200);
+    { amount_cents: 41429, card: { number: "4242424242424242" } }, 200);
   const payId = r.data.id;
   r = await api("POST", "/api/orders", {
     items: orderItems, address: buyer, email: buyerEmail, ship_method: "standard", payment_id: payId
   }, 201);
   const order = r.data.order;
   assert(/^DP-[A-Z0-9]{8}$/.test(order.order_number), "order number: " + order.order_number);
-  assert(order.subtotal_cents === 45500, "subtotal 45500");
-  assert(order.tax_cents === 2958, "WA tax 2958 (server-computed)");
+  assert(order.subtotal_cents === 38900, "subtotal 38900");
+  assert(order.tax_cents === 2529, "WA tax 2529 (server-computed)");
   assert(order.shipping_cents === 0, "free shipping over $75 (server-computed)");
-  assert(order.total_cents === 48458, "total 48458");
+  assert(order.total_cents === 41429, "total 41429");
   assert(order.payment_id === payId, "payment id recorded");
   r = await api("GET", "/api/products", undefined, 200);
   assert(r.data.find((p) => p.id === "p1").inventory === 2, "p1 inventory 4 -> 2");
@@ -442,7 +442,7 @@ async function apiTests() {
     "alert: subject has order number, sent to the shop's alert recipient");
   assert(sentMail.body.text.includes("Api Buyer") && sentMail.body.text.includes("1 Test Ln"), "alert body has the ship-to address");
   assert(sentConf.body.to[0] === buyerEmail && sentConf.body.subject.includes("confirmed") &&
-    sentConf.body.text.includes(order.order_number) && sentConf.body.text.includes("$484.58"),
+    sentConf.body.text.includes(order.order_number) && sentConf.body.text.includes("$414.29"),
     "confirmation sent to the customer with order number + total");
   assert(shopAlert.status === "sent" && shopAlert.provider_id && shopAlert.sent_at, "alert marked sent with provider id");
 
