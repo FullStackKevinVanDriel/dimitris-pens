@@ -471,6 +471,14 @@ async function apiTests() {
   const p6After = (await api("GET", "/api/products", undefined, 200)).data.find((p) => p.id === "p6").inventory;
   assert(r.data.order.status === "cancelled" && p6After === p6Before + 1, "cancel puts items back in stock");
 
+  step("admin: sales summary by model and month (#95)");
+  await api("GET", "/api/admin/sales-summary", undefined, 401, { anon: true });
+  r = await api("GET", "/api/admin/sales-summary", undefined, 200);
+  const topModel = r.data.by_model.find((m) => m.units === 2);
+  assert(topModel && topModel.revenue_cents > 0, "by-model totals present (cancelled order excluded)");
+  assert(r.data.by_month.length === 1 && r.data.by_month[0].orders === 1 &&
+    r.data.by_month[0].revenue_cents === order.total_cents, "by-month totals match the one live order");
+
   step("housekeeping: favicon + daily cleanup job");
   let fr = await fetch(BASE_URL + "/favicon.svg");
   assert(fr.status === 200 && /svg/.test(fr.headers.get("content-type")), "favicon.svg served");

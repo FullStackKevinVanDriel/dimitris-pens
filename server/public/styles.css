@@ -419,6 +419,8 @@ footer { text-align: center; padding: 0 20px 40px; color: var(--ink-soft); font-
 
 /* ---------- Admin orders ---------- */
 .modal.wide { max-width: 760px; }
+.sales-summary { margin-bottom: 14px; }
+.sales-summary h3 { margin: 10px 0 4px; font-size: 15px; }
 .orders-filter { display: flex; gap: 8px; margin-bottom: 12px; }
 .orders-filter select, .orders-filter input { border: 1px solid var(--rule); padding: 7px 9px; font-size: 14px; background: #fffdf8; }
 .orders-filter input { flex: 1; }
