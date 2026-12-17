@@ -759,6 +759,20 @@ const NEXT_ACTIONS = {
 };
 let ordersSearchTimer = null;
 
+async function renderSalesSummary() {
+  const box = document.getElementById("salesSummary");
+  try {
+    const s = await apiGet("/admin/sales-summary");
+    if (!s.by_model.length) { box.innerHTML = ""; return; }
+    box.innerHTML = "<h3>Sales by model (website orders)</h3>" +
+      s.by_model.map((m) => '<div class="trow"><span>' + esc(m.product_name) + " × " + m.units + "</span><span>" + money(m.revenue_cents) + "</span></div>").join("") +
+      "<h3>By month</h3>" +
+      s.by_month.map((m) => '<div class="trow"><span>' + esc(m.month) + " · " + m.orders + (m.orders === 1 ? " order" : " orders") + "</span><span>" + money(m.revenue_cents) + "</span></div>").join("");
+  } catch (err) {
+    box.innerHTML = "";
+  }
+}
+
 async function renderOrders() {
   const ul = document.getElementById("ordersList");
   ul.innerHTML = "<li>Loading…</li>";
@@ -1081,6 +1095,7 @@ document.getElementById("closeFeedbackBtn").addEventListener("click", () => {
 document.getElementById("feedbackForm").addEventListener("submit", submitFeedback);
 document.getElementById("ordersBtn").addEventListener("click", () => {
   renderOrders();
+  renderSalesSummary();
   document.getElementById("ordersOverlay").hidden = false;
 });
 document.getElementById("closeOrdersBtn").addEventListener("click", () => {

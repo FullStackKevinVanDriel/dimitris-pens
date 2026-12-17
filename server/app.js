@@ -30,6 +30,7 @@
  *   GET    /api/admin/feedback       feedback items + status from their GitHub issues
  *   POST   /api/admin/feedback       {title, description?, category?, severity?} -> opens a GitHub issue
  *   POST   /api/admin/feedback/:id/send  retry opening the issue
+ *   GET    /api/admin/sales-summary  units + revenue by model, revenue by month
  *   GET    /api/orders               ?status=&q= (latest 200, PII decrypted, with items)
  *   GET    /api/orders/:id           (by id or order_number, with items)
  *   PUT    /api/orders/:id/status    {status, tracking_number?} paid→shipped|cancelled, shipped→delivered
@@ -825,6 +826,28 @@ app.post(
     // throws, and a failure only marks the email for retry.
     for (const eid of emailIds) await email.deliverAlert(eid);
     res.status(201).json({ ok: true, order });
+  }),
+);
+
+/* ---------------- sales summary (#95) ---------------- */
+// Website orders only (channel = website); Etsy and fair sales live in
+// the workbook's SKU log. Cancelled orders are excluded throughout.
+app.get(
+  "/api/admin/sales-summary",
+  requireAdmin,
+  wrap(async (req, res) => {
+    const { rows: byModel } = await pool.query(
+      `SELECT oi.product_name, SUM(oi.qty)::int AS units,
+              SUM(oi.qty * oi.unit_price_cents)::int AS revenue_cents
+       FROM order_items oi JOIN orders o ON o.id = oi.order_id
+       WHERE o.status <> 'cancelled'
+       GROUP BY oi.product_name ORDER BY revenue_cents DESC`);
+    const { rows: byMonth } = await pool.query(
+      `SELECT to_char(date_trunc('month', created_at), 'YYYY-MM') AS month,
+              COUNT(*)::int AS orders, SUM(total_cents)::int AS revenue_cents
+       FROM orders WHERE status <> 'cancelled'
+       GROUP BY 1 ORDER BY 1 DESC`);
+    res.json({ by_model: byModel, by_month: byMonth });
   }),
 );
 
