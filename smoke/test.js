@@ -739,6 +739,7 @@ async function browserTests() {
   step("browser: admin drags pens to reorder them (#60)");
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 1400, height: 2400 }); // every card on screen
+  await page.evaluate(() => window.scrollTo(0, 0)); // a taller home page leaves the grid scrolled off
   const names = () => page.locator("#productGrid .card h3").allTextContents();
   const dragPen = async (from, to, status = 200) => {
     const h = await page.locator(".card", { has: page.locator("h3", { hasText: from }) }).locator("[data-drag]").boundingBox();
