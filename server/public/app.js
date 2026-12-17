@@ -1124,10 +1124,8 @@ document.getElementById("backToAddrBtn").addEventListener("click", () => {
 document.getElementById("ccNum").addEventListener("input", function () { this.value = Payments.formatCardNumber(this.value); });
 document.getElementById("ccExp").addEventListener("input", function () { this.value = Payments.formatExpiry(this.value); });
 document.getElementById("ccCvc").addEventListener("input", function () { this.value = Payments.formatCVC(this.value); });
-document.getElementById("adminLink").addEventListener("click", (e) => {
-  e.preventDefault();
-  if (admin) logout(); else openLogin();
-});
+// No public Admin link (#70): the login opens only through the
+// hard-to-reach ?admin=1 path (handled at startup below).
 document.getElementById("loginForm").addEventListener("submit", submitLogin);
 document.getElementById("closeLoginBtn").addEventListener("click", () => {
   document.getElementById("loginOverlay").hidden = true;
