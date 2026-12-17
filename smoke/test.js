@@ -272,7 +272,7 @@ async function apiTests() {
 
   step("settings: public/private split, validation, update");
   r = await api("GET", "/api/settings", undefined, 200, anon);
-  assert(r.data.values.shop_name === "Dimitris Pens", "default shop name");
+  assert(r.data.values.shop_name === "Bluegrass Artisans LLC", "default shop name");
   assert(!("alert_recipient" in r.data.values), "private alert_recipient not public");
   await api("PUT", "/api/settings", { color_accent: "red; background:url(x)" }, 422);
   await api("PUT", "/api/settings", { nope: 1 }, 422);

@@ -155,7 +155,7 @@ const shipTo = (o) => [`  ${o.customer_name}`, `  ${o.street}`, `  ${o.city}, ${
 const itemLines = (items) => items.map((it) =>
   `  ${it.qty}x ${it.product_name} @ ${cents(it.unit_price_cents)} = ${cents(it.qty * it.unit_price_cents)}`);
 
-function alertBody(o, items) {
+function alertBody(o, items, s) {
   return [
     `New paid order ${o.order_number} (${new Date(o.created_at).toISOString()})`,
     "",
@@ -176,7 +176,7 @@ function alertBody(o, items) {
     "",
     `Payment: ${o.payment_id || "n/a"} (mock/test mode)`,
     "",
-    "-- Dimitris Pens",
+    "-- " + (s && s.shop_name ? s.shop_name : "Bluegrass Artisans LLC"),
   ].join("\n");
 }
 
@@ -798,7 +798,7 @@ async function createOrder(input) {
     const emailIds = [
       await queueEmail(client, {
         orderId: id, kind: "shipping_alert", recipient: s.alert_recipient,
-        subject: `Shipping alert — order ${order_number}`, body: alertBody(o, lines)
+        subject: `Shipping alert — order ${order_number}`, body: alertBody(o, lines, s)
       }),
       await queueEmail(client, {
         orderId: id, kind: "order_confirmation", recipient: customerEmail,
