@@ -55,6 +55,7 @@ const express = require("express");
 const helmet = require("helmet");
 const { pool, uid } = require("./db");
 const pii = require("./crypto");
+const { sha256 } = require("./crypto");
 const auth = require("./auth");
 const settings = require("./settings");
 const email = require("./email");
@@ -594,6 +595,37 @@ app.post(
     const r = await email.deliverAlert(req.params.id);
     if (r.status === "missing") throw httpError(404, "not found");
     res.json({ ok: r.status === "sent", ...r });
+  }),
+);
+
+/* ---------------- mailing list (#79) ---------------- */
+app.post(
+  "/api/subscribe",
+  wrap(async (req, res) => {
+    const emailAddr = String((req.body || {}).email || "").trim().toLowerCase();
+    if (!EMAIL_RE.test(emailAddr) || emailAddr.length > 200)
+      throw httpError(422, "a valid email is required");
+    const s = await settings.getAll();
+    const { rowCount } = await pool.query(
+      `INSERT INTO subscribers (id, email_hash, email) VALUES ($1, $2, $3)
+       ON CONFLICT (email_hash) DO NOTHING`,
+      [uid("sub"), sha256(emailAddr), pii.encrypt(emailAddr)]);
+    if (rowCount) {
+      // Interim welcome text; the playbook's version replaces it when it arrives.
+      await email.sendDirect({
+        to: emailAddr,
+        subject: `${s.shop_name} — welcome to the mailing list`,
+        text: [
+          `Thanks for joining the ${s.shop_name} mailing list.`,
+          "",
+          "You'll hear about new pens, small batches, and the Kentucky",
+          "shows where you can try them in person. No noise — just pens.",
+          "",
+          `-- ${s.shop_name}`
+        ].join("\n")
+      });
+    }
+    res.json({ ok: true });
   }),
 );
 

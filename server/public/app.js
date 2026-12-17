@@ -1130,6 +1130,25 @@ document.getElementById("closeCheckoutBtn").addEventListener("click", () => {
   document.getElementById("checkoutOverlay").hidden = true;
 });
 document.getElementById("checkoutForm").addEventListener("submit", submitPayment);
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = document.getElementById("signupError");
+  err.hidden = true;
+  try {
+    const r = await fetch("/api/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("signupEmail").value })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) throw new Error(data.error || "could not sign up");
+    document.getElementById("signupDone").hidden = false;
+    document.getElementById("signupEmail").value = "";
+  } catch (ex) {
+    err.textContent = "That email didn't go through: " + ex.message;
+    err.hidden = false;
+  }
+});
 document.getElementById("toPaymentBtn").addEventListener("click", gotoPaymentStep);
 document.getElementById("backToAddrBtn").addEventListener("click", () => {
   document.getElementById("payStep2").hidden = true;
