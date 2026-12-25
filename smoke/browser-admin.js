@@ -30,7 +30,13 @@ async function adminTests({ browser, page, pageErrors }) {
   await page.mouse.move(body.x + body.width / 2, body.y + body.height / 2);
   await page.mouse.down();
   await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2, { steps: 8 });
+  const ghost = page.locator(".drag-ghost");
+  const gb = await ghost.locator(".card-img").boundingBox();
+  assert((await ghost.locator("h3").textContent()) === start0[2] &&
+    Math.abs(gb.x + gb.width / 2 - head.x - head.width / 2) < 4 && Math.abs(gb.y + gb.height / 2 - head.y - head.height / 2) < 4,
+    "a copy of the card follows the mouse");
   await page.mouse.up();
+  assert((await ghost.count()) === 0, "the copy is gone after the drop");
   assert((await savedBody).status() === 200 && (await names())[0] === start0[2], "mouse drag by grabbing the pen card itself");
   await page.waitForTimeout(300);
   const start = await names();
