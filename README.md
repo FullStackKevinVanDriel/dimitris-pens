@@ -148,7 +148,8 @@ Admin routes need the session cookie from `POST /api/admin/login`.
   finished.
 - **Emails** (`server/email.js`, Resend): every order queues a shipping
   alert to the shop and a confirmation to the customer inside the order
-  transaction; marking an order shipped queues a shipped notice. They're
+  transaction; marking an order shipped queues a shipped
+  notice, and marking it delivered queues a note asking how the pen is. They're
   sent after commit when `RESEND_API_KEY` is set. Admin → Email outbox
   shows queued / sent / failed with a "send now" retry; an email outage
   never blocks an order. Recipients and bodies are encrypted at rest.

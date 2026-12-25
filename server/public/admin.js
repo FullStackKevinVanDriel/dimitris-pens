@@ -104,7 +104,7 @@ function renderCatList() {
 }
 
 /* ---------------- admin: shipping outbox ---------------- */
-const EMAIL_KINDS = { shipping_alert: "Shipping alert", order_confirmation: "Order confirmation", order_shipped: "Shipped notice" };
+const EMAIL_KINDS = { shipping_alert: "Shipping alert", order_confirmation: "Order confirmation", order_shipped: "Shipped notice", order_delivered: "Delivered follow-up" };
 
 async function renderOutbox() {
   const ul = document.getElementById("outboxList");
