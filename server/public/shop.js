@@ -252,6 +252,14 @@ function wireDrag(grid, handle) {
     const pid = e.pointerId;
     const card = handle.closest(".card");
     const before = Array.from(grid.querySelectorAll(".card")).map((c) => c.dataset.id).join();
+    const from = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true);
+    ghost.classList.add("drag-ghost");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    ghost.style.width = from.width + "px";
+    ghost.style.left = from.left + "px";
+    ghost.style.top = from.top + "px";
     card.classList.add("dragging");
     let last = null, timer = null;
     const place = () => {
@@ -273,7 +281,10 @@ function wireDrag(grid, handle) {
       if (ev.pointerId !== pid) return;
       // Firefox can lose the release when the card moves under the pointer; a buttonless move means it happened.
       if (ev.pointerType === "mouse" && ev.buttons === 0) return end(ev);
-      last = ev; place();
+      last = ev;
+      if (!ghost.isConnected) document.body.appendChild(ghost);
+      ghost.style.transform = "translate(" + (ev.clientX - e.clientX) + "px, " + (ev.clientY - e.clientY) + "px)";
+      place();
     };
     timer = setInterval(() => last && edgeScroll(), EDGE_TICK_MS);
     const end = async (ev) => {
@@ -283,6 +294,7 @@ function wireDrag(grid, handle) {
       document.removeEventListener("pointercancel", end);
       clearInterval(timer);
       card.classList.remove("dragging");
+      ghost.remove();
       const after = Array.from(grid.querySelectorAll(".card")).map((c) => c.dataset.id);
       if (ev.type === "pointercancel" || after.join() === before) { dragging = false; renderGrid(); return; }
       const saved = await saveVisibleOrder(after);
