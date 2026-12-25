@@ -30,6 +30,7 @@
  *   GET    /api/admin/feedback       feedback items + status from their GitHub issues
  *   POST   /api/admin/feedback       {title, description?, category?, severity?} -> opens a GitHub issue
  *   POST   /api/admin/feedback/:id/send  retry opening the issue
+ *   GET    /api/admin/sales-summary  units + revenue by model, revenue by month
  *   GET    /api/orders               ?status=&q= (latest 200, PII decrypted, with items)
  *   GET    /api/orders/:id           (by id or order_number, with items)
  *   PUT    /api/orders/:id/status    {status, tracking_number?} paid→shipped|cancelled, shipped→delivered
@@ -54,6 +55,7 @@ const express = require("express");
 const helmet = require("helmet");
 const { pool, uid } = require("./db");
 const pii = require("./crypto");
+const { sha256 } = require("./crypto");
 const auth = require("./auth");
 const settings = require("./settings");
 const email = require("./email");
@@ -155,7 +157,7 @@ const shipTo = (o) => [`  ${o.customer_name}`, `  ${o.street}`, `  ${o.city}, ${
 const itemLines = (items) => items.map((it) =>
   `  ${it.qty}x ${it.product_name} @ ${cents(it.unit_price_cents)} = ${cents(it.qty * it.unit_price_cents)}`);
 
-function alertBody(o, items) {
+function alertBody(o, items, s) {
   return [
     `New paid order ${o.order_number} (${new Date(o.created_at).toISOString()})`,
     "",
@@ -176,7 +178,7 @@ function alertBody(o, items) {
     "",
     `Payment: ${o.payment_id || "n/a"} (mock/test mode)`,
     "",
-    "-- Dimitris Pens",
+    "-- " + (s && s.shop_name ? s.shop_name : "Bluegrass Artisans LLC"),
   ].join("\n");
 }
 
@@ -596,6 +598,77 @@ app.post(
   }),
 );
 
+/* ---------------- mailing list (#79) ---------------- */
+app.post(
+  "/api/subscribe",
+  wrap(async (req, res) => {
+    const emailAddr = String((req.body || {}).email || "").trim().toLowerCase();
+    if (!EMAIL_RE.test(emailAddr) || emailAddr.length > 200)
+      throw httpError(422, "a valid email is required");
+    const s = await settings.getAll();
+    const { rowCount } = await pool.query(
+      `INSERT INTO subscribers (id, email_hash, email) VALUES ($1, $2, $3)
+       ON CONFLICT (email_hash) DO NOTHING`,
+      [uid("sub"), sha256(emailAddr), pii.encrypt(emailAddr)]);
+    if (rowCount) {
+      // Interim welcome text; the playbook's version replaces it when it arrives.
+      await email.sendDirect({
+        to: emailAddr,
+        subject: `${s.shop_name} — welcome to the mailing list`,
+        text: [
+          `Thanks for joining the ${s.shop_name} mailing list.`,
+          "",
+          "You'll hear about new pens, small batches, and the Kentucky",
+          "shows where you can try them in person. No noise — just pens.",
+          "",
+          `-- ${s.shop_name}`
+        ].join("\n")
+      });
+    }
+    res.json({ ok: true });
+  }),
+);
+
+/* ---------------- contact form (#77) ---------------- */
+app.post(
+  "/api/contact",
+  wrap(async (req, res) => {
+    const b = req.body || {};
+    const name = String(b.name || "").trim().slice(0, 120);
+    const emailAddr = String(b.email || "").trim().toLowerCase();
+    const message = String(b.message || "").trim().slice(0, 5000);
+    if (!name) throw httpError(422, "your name is required");
+    if (!EMAIL_RE.test(emailAddr) || emailAddr.length > 200)
+      throw httpError(422, "a valid email is required");
+    if (!message) throw httpError(422, "a message is required");
+    const s = await settings.getAll();
+    await pool.query(
+      "INSERT INTO contact_messages (id, name, email, message) VALUES ($1, $2, $3, $4)",
+      [uid("cm"), pii.encrypt(name), pii.encrypt(emailAddr), pii.encrypt(message)]);
+    // A copy goes straight to the shop inbox when email is configured;
+    // the stored message is the record either way.
+    await email.sendDirect({
+      to: s.alert_recipient,
+      subject: `Contact form — ${name}`,
+      text: `From: ${name} <${emailAddr}>\n\n${message}`
+    });
+    res.status(201).json({ ok: true });
+  }),
+);
+
+app.get(
+  "/api/admin/contact-messages",
+  requireAdmin,
+  wrap(async (req, res) => {
+    const { rows } = await pool.query(
+      "SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 200");
+    res.json(rows.map((r) => ({
+      id: r.id, created_at: r.created_at,
+      name: pii.decrypt(r.name), email: pii.decrypt(r.email), message: pii.decrypt(r.message)
+    })));
+  }),
+);
+
 /* ---------------- quote (server totals for display + payment amount) ---------------- */
 async function priceItems(db, items, lock) {
   if (!Array.isArray(items) || !items.length) throw httpError(422, "no items");
@@ -798,7 +871,7 @@ async function createOrder(input) {
     const emailIds = [
       await queueEmail(client, {
         orderId: id, kind: "shipping_alert", recipient: s.alert_recipient,
-        subject: `Shipping alert — order ${order_number}`, body: alertBody(o, lines)
+        subject: `Shipping alert — order ${order_number}`, body: alertBody(o, lines, s)
       }),
       await queueEmail(client, {
         orderId: id, kind: "order_confirmation", recipient: customerEmail,
@@ -838,6 +911,28 @@ app.post(
     // throws, and a failure only marks the email for retry.
     for (const eid of emailIds) await email.deliverAlert(eid);
     res.status(201).json({ ok: true, order });
+  }),
+);
+
+/* ---------------- sales summary (#95) ---------------- */
+// Website orders only (channel = website); Etsy and fair sales live in
+// the workbook's SKU log. Cancelled orders are excluded throughout.
+app.get(
+  "/api/admin/sales-summary",
+  requireAdmin,
+  wrap(async (req, res) => {
+    const { rows: byModel } = await pool.query(
+      `SELECT oi.product_name, SUM(oi.qty)::int AS units,
+              SUM(oi.qty * oi.unit_price_cents)::int AS revenue_cents
+       FROM order_items oi JOIN orders o ON o.id = oi.order_id
+       WHERE o.status <> 'cancelled'
+       GROUP BY oi.product_name ORDER BY revenue_cents DESC`);
+    const { rows: byMonth } = await pool.query(
+      `SELECT to_char(date_trunc('month', created_at), 'YYYY-MM') AS month,
+              COUNT(*)::int AS orders, SUM(total_cents)::int AS revenue_cents
+       FROM orders WHERE status <> 'cancelled'
+       GROUP BY 1 ORDER BY 1 DESC`);
+    res.json({ by_model: byModel, by_month: byMonth });
   }),
 );
 

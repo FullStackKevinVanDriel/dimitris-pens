@@ -847,6 +847,20 @@ const NEXT_ACTIONS = {
 };
 let ordersSearchTimer = null;
 
+async function renderSalesSummary() {
+  const box = document.getElementById("salesSummary");
+  try {
+    const s = await apiGet("/admin/sales-summary");
+    if (!s.by_model.length) { box.innerHTML = ""; return; }
+    box.innerHTML = "<h3>Sales by model (website orders)</h3>" +
+      s.by_model.map((m) => '<div class="trow"><span>' + esc(m.product_name) + " × " + m.units + "</span><span>" + money(m.revenue_cents) + "</span></div>").join("") +
+      "<h3>By month</h3>" +
+      s.by_month.map((m) => '<div class="trow"><span>' + esc(m.month) + " · " + m.orders + (m.orders === 1 ? " order" : " orders") + "</span><span>" + money(m.revenue_cents) + "</span></div>").join("");
+  } catch (err) {
+    box.innerHTML = "";
+  }
+}
+
 async function renderOrders() {
   const ul = document.getElementById("ordersList");
   ul.innerHTML = "<li>Loading…</li>";
@@ -1116,6 +1130,45 @@ document.getElementById("closeCheckoutBtn").addEventListener("click", () => {
   document.getElementById("checkoutOverlay").hidden = true;
 });
 document.getElementById("checkoutForm").addEventListener("submit", submitPayment);
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = document.getElementById("signupError");
+  err.hidden = true;
+  try {
+    const r = await fetch("/api/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("signupEmail").value })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) throw new Error(data.error || "could not sign up");
+    document.getElementById("signupDone").hidden = false;
+    document.getElementById("signupEmail").value = "";
+  } catch (ex) {
+    err.textContent = "That email didn't go through: " + ex.message;
+    err.hidden = false;
+  }
+});
+document.getElementById("contactForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const err = document.getElementById("contactError");
+  err.hidden = true;
+  try {
+    const r = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) throw new Error(data.error || "could not send");
+    form.reset();
+    document.getElementById("contactDone").hidden = false;
+  } catch (ex) {
+    err.textContent = "Sorry, that didn't send: " + ex.message;
+    err.hidden = false;
+  }
+});
 document.getElementById("toPaymentBtn").addEventListener("click", gotoPaymentStep);
 document.getElementById("backToAddrBtn").addEventListener("click", () => {
   document.getElementById("payStep2").hidden = true;
@@ -1124,10 +1177,8 @@ document.getElementById("backToAddrBtn").addEventListener("click", () => {
 document.getElementById("ccNum").addEventListener("input", function () { this.value = Payments.formatCardNumber(this.value); });
 document.getElementById("ccExp").addEventListener("input", function () { this.value = Payments.formatExpiry(this.value); });
 document.getElementById("ccCvc").addEventListener("input", function () { this.value = Payments.formatCVC(this.value); });
-document.getElementById("adminLink").addEventListener("click", (e) => {
-  e.preventDefault();
-  if (admin) logout(); else openLogin();
-});
+// No public Admin link (#70): the login opens only through the
+// hard-to-reach ?admin=1 path (handled at startup below).
 document.getElementById("loginForm").addEventListener("submit", submitLogin);
 document.getElementById("closeLoginBtn").addEventListener("click", () => {
   document.getElementById("loginOverlay").hidden = true;
@@ -1169,6 +1220,7 @@ document.getElementById("closeFeedbackBtn").addEventListener("click", () => {
 document.getElementById("feedbackForm").addEventListener("submit", submitFeedback);
 document.getElementById("ordersBtn").addEventListener("click", () => {
   renderOrders();
+  renderSalesSummary();
   document.getElementById("ordersOverlay").hidden = false;
 });
 document.getElementById("closeOrdersBtn").addEventListener("click", () => {

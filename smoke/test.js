@@ -230,9 +230,9 @@ async function apiTests() {
   let r = await api("GET", "/api/health", undefined, 200);
   assert(r.data.ok === true, "health ok");
   r = await api("GET", "/api/products", undefined, 200);
-  assert(r.data.length === 7, `7 seeded products (got ${r.data.length})`);
+  assert(r.data.length === 11, `11 seeded products (got ${r.data.length})`);
   const p1 = r.data.find((p) => p.id === "p1");
-  assert(p1.name === "The Meridian" && p1.price_cents === 18500, "p1 seed correct");
+  assert(p1.name === "Magnetic Vertex (Gold)" && p1.price_cents === 15500, "p1 seed correct");
   r = await api("GET", "/api/categories", undefined, 200);
   assert(r.data.length === 3, "3 seeded categories");
 
@@ -272,7 +272,7 @@ async function apiTests() {
 
   step("settings: public/private split, validation, update");
   r = await api("GET", "/api/settings", undefined, 200, anon);
-  assert(r.data.values.shop_name === "Dimitris Pens", "default shop name");
+  assert(r.data.values.shop_name === "Bluegrass Artisans LLC", "default shop name");
   assert(!("alert_recipient" in r.data.values), "private alert_recipient not public");
   await api("PUT", "/api/settings", { color_accent: "red; background:url(x)" }, 422);
   await api("PUT", "/api/settings", { nope: 1 }, 422);
@@ -284,6 +284,24 @@ async function apiTests() {
   await api("PUT", "/api/settings", { tagline: null, ship_standard_cents: null }, 200);
   r = await api("GET", "/api/settings", undefined, 200, anon);
   assert(r.data.values.ship_standard_cents === 695, "null resets to default");
+
+  step("api: mailing-list sign-up dedupes and welcomes once");
+  await api("POST", "/api/subscribe", { email: "not-an-email" }, 422, anon);
+  await api("POST", "/api/subscribe", { email: "List.Fan@Example.com" }, 200, anon);
+  await api("POST", "/api/subscribe", { email: "list.fan@example.com" }, 200, anon);
+  assert(fakeResend.emails.length === 1 && fakeResend.emails[0].body.to[0] === "list.fan@example.com",
+    "one welcome email, to the normalized address");
+  fakeResend.emails.length = 0; // the contact step counts its own email from zero
+
+  step("api: contact form stores the message, validates input");
+  let c = await api("POST", "/api/contact", { name: "Smoke Tester", email: "smoke@example.com", message: "Do you make left-handed nibs?" }, 201, anon);
+  assert(c.data.ok === true, "contact accepted");
+  await api("POST", "/api/contact", { name: "x", email: "not-an-email", message: "hi" }, 422, anon);
+  await api("POST", "/api/contact", { name: "x", email: "a@b.co", message: "" }, 422, anon);
+  await api("GET", "/api/admin/contact-messages", undefined, 401, anon);
+  assert(fakeResend.emails.length === 1 && fakeResend.emails[0].body.to[0] === "orders@dimitris-pens.local",
+    "contact copy emailed to the shop inbox");
+  fakeResend.emails.length = 0; // later steps count order emails from zero
 
   step("api: product CRUD");
   r = await api("POST", "/api/products", {
@@ -342,11 +360,11 @@ async function apiTests() {
   assert(r.data.code === "card_declined", "0002 card declined");
 
   step("api: order creates, decrements inventory, server-side totals");
-  // p1 x2 @18500 + p4 x1 @8500 = 45500 subtotal; WA tax 6.5% = 2958 (rounded);
-  // subtotal >= $75 -> FREE standard shipping; total = 48458
+  // p1 x2 @15500 + p4 x1 @7900 = 38900 subtotal; WA tax 6.5% = 2529 (rounded);
+  // subtotal >= $75 -> FREE standard shipping; total = 41429
   const orderItems = [{ product_id: "p1", qty: 2 }, { product_id: "p4", qty: 1 }];
   r = await api("POST", "/api/orders/quote", { items: orderItems, state: "WA", ship_method: "standard" }, 200);
-  assert(r.data.total_cents === 48458, "quote total 48458");
+  assert(r.data.total_cents === 41429, "quote total 41429");
   const buyer = { name: "Api Buyer", street: "1 Test Ln", city: "Olympia", state: "WA", zip: "98501" };
   const buyerEmail = "api.buyer@example.com";
   await api("POST", "/api/orders", { items: orderItems, address: buyer, email: "not-an-email", payment_id: "pi_mock_forged" }, 422);
@@ -357,17 +375,17 @@ async function apiTests() {
   await api("POST", "/api/orders", { items: orderItems, address: buyer, email: buyerEmail, payment_id: r.data.id }, 409);
   assert(true, "underpaid order -> 409");
   r = await api("POST", "/api/payments/mock",
-    { amount_cents: 48458, card: { number: "4242424242424242" } }, 200);
+    { amount_cents: 41429, card: { number: "4242424242424242" } }, 200);
   const payId = r.data.id;
   r = await api("POST", "/api/orders", {
     items: orderItems, address: buyer, email: buyerEmail, ship_method: "standard", payment_id: payId
   }, 201);
   const order = r.data.order;
   assert(/^DP-[A-Z0-9]{8}$/.test(order.order_number), "order number: " + order.order_number);
-  assert(order.subtotal_cents === 45500, "subtotal 45500");
-  assert(order.tax_cents === 2958, "WA tax 2958 (server-computed)");
+  assert(order.subtotal_cents === 38900, "subtotal 38900");
+  assert(order.tax_cents === 2529, "WA tax 2529 (server-computed)");
   assert(order.shipping_cents === 0, "free shipping over $75 (server-computed)");
-  assert(order.total_cents === 48458, "total 48458");
+  assert(order.total_cents === 41429, "total 41429");
   assert(order.payment_id === payId, "payment id recorded");
   r = await api("GET", "/api/products", undefined, 200);
   assert(r.data.find((p) => p.id === "p1").inventory === 2, "p1 inventory 4 -> 2");
@@ -424,7 +442,7 @@ async function apiTests() {
     "alert: subject has order number, sent to the shop's alert recipient");
   assert(sentMail.body.text.includes("Api Buyer") && sentMail.body.text.includes("1 Test Ln"), "alert body has the ship-to address");
   assert(sentConf.body.to[0] === buyerEmail && sentConf.body.subject.includes("confirmed") &&
-    sentConf.body.text.includes(order.order_number) && sentConf.body.text.includes("$484.58"),
+    sentConf.body.text.includes(order.order_number) && sentConf.body.text.includes("$414.29"),
     "confirmation sent to the customer with order number + total");
   assert(shopAlert.status === "sent" && shopAlert.provider_id && shopAlert.sent_at, "alert marked sent with provider id");
 
@@ -470,6 +488,14 @@ async function apiTests() {
   r = await api("PUT", "/api/orders/" + order2.id + "/status", { status: "cancelled" }, 200);
   const p6After = (await api("GET", "/api/products", undefined, 200)).data.find((p) => p.id === "p6").inventory;
   assert(r.data.order.status === "cancelled" && p6After === p6Before + 1, "cancel puts items back in stock");
+
+  step("admin: sales summary by model and month (#95)");
+  await api("GET", "/api/admin/sales-summary", undefined, 401, { anon: true });
+  r = await api("GET", "/api/admin/sales-summary", undefined, 200);
+  const topModel = r.data.by_model.find((m) => m.units === 2);
+  assert(topModel && topModel.revenue_cents > 0, "by-model totals present (cancelled order excluded)");
+  assert(r.data.by_month.length === 1 && r.data.by_month[0].orders === 1 &&
+    r.data.by_month[0].revenue_cents === order.total_cents, "by-month totals match the one live order");
 
   step("housekeeping: favicon + daily cleanup job");
   let fr = await fetch(BASE_URL + "/favicon.svg");
@@ -533,7 +559,7 @@ async function apiTests() {
   step("api: delete test product");
   await api("DELETE", "/api/products/" + pid, undefined, 200);
   r = await api("GET", "/api/products", undefined, 200);
-  assert(r.data.length === 7, "back to 7 products");
+  assert(r.data.length === 11, "back to 11 products");
 }
 
 /* ================= browser tests ================= */
@@ -580,7 +606,7 @@ async function browserTests() {
   step("browser: shop renders from API");
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   await page.locator(".card").first().waitFor({ timeout: 10000 });
-  assert((await page.locator(".card").count()) === 7, "7 product cards");
+  assert((await page.locator(".card").count()) === 11, "11 product cards");
   await axeCheck(page, "shop page");
 
   step("browser: cart + checkout + mock pay");
@@ -723,6 +749,7 @@ async function browserTests() {
   step("browser: admin drags pens to reorder them (#60)");
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 1400, height: 2400 }); // every card on screen
+  await page.evaluate(() => window.scrollTo(0, 0)); // a taller home page leaves the grid scrolled off
   const names = () => page.locator("#productGrid .card h3").allTextContents();
   const dragPen = async (from, to, status = 200) => {
     const h = await page.locator(".card", { has: page.locator("h3", { hasText: from }) }).locator("[data-drag]").boundingBox();
@@ -768,7 +795,7 @@ async function browserTests() {
   const beforeReload = await names();
   await page.reload({ waitUntil: "networkidle" });
   assert((await names()).join() === beforeReload.join(), "order kept after reload");
-  const pencils = () => page.locator("#productGrid .card", { has: page.locator(".card-cat", { hasText: "Pencils" }) }).locator("h3").allTextContents();
+  const pencils = () => page.locator("#productGrid .card", { has: page.locator(".card-cat", { hasText: "Slim Line — Wood" }) }).locator("h3").allTextContents();
   const allBefore = await names();
   await page.locator('#categoryNav button[data-cat="c1"]').click();
   const fountain = await names();

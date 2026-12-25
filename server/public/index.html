@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dimitris Pens — Fine Writing Instruments</title>
+<title>Bluegrass Artisans LLC — Fine Writing Instruments</title>
+<meta name="description" content="Bluegrass Artisans LLC — fine writing instruments, made to be kept.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -42,7 +43,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <p class="est" id="estLine">Est. 2026 · Hand-finished</p>
-    <h1 class="shop-name" id="shopName">Dimitris Pens</h1>
+    <h1 class="shop-name" id="shopName">Bluegrass Artisans LLC</h1>
     <p class="tagline" id="tagline">Fine writing instruments, made to be kept</p>
   </div>
   <div class="masthead-rule"></div>
@@ -60,6 +61,32 @@
 
   <section class="grid" id="productGrid" aria-label="Pens" tabindex="-1"></section>
 
+  <section class="shows" id="shows">
+    <h2>Where to find us</h2>
+    <p>We sell in person at Kentucky art fairs and craft shows through the
+    year. Dates marked expected are based on past years and confirmed on
+    each show's own site before we apply.</p>
+    <ul class="show-list">
+      <li><strong>Cherokee Triangle Art Fair</strong> — Louisville · Apr 24–25 (expected)</li>
+      <li><strong>Mayfest Arts Fair</strong> — Lexington · May (expected)</li>
+      <li><strong>Butchertown Art Fair</strong> — Louisville · Jun 5–6</li>
+      <li><strong>Berea Craft Festival</strong> — Berea · July (expected)</li>
+      <li><strong>Woodland Art Fair</strong> — Lexington · Aug 21–22 (expected)</li>
+      <li><strong>Kentucky Bourbon Festival — Bourbon Marketplace</strong> — Bardstown · September</li>
+      <li><strong>Big Four Arts Festival</strong> — Louisville · Sep 11–12</li>
+      <li><strong>St. James Court Art Show</strong> — Louisville · Oct 1–3</li>
+      <li><strong>Kentucky Guild of Artists and Craftsmen Fall Art Market</strong> — Berea · Mid-October</li>
+      <li><strong>Kentucky Crafted Market</strong> — Lexington · March (our target is March 2028)</li>
+    </ul>
+  </section>
+
+  <section class="about">
+    <h2>Custom &amp; corporate orders</h2>
+    <p>Pens for client gifts, awards, weddings, and events, made to order
+    in batches. See <a href="/corporate.html">custom &amp; corporate orders</a>
+    for lines and starting prices.</p>
+  </section>
+
   <section class="about">
     <h2 id="aboutHeading">A note from the bench</h2>
     <div id="aboutBody"><p>Every pen here is turned, fitted, and polished by hand in small batches.
@@ -67,12 +94,35 @@
     handwritten test card. If a pen is sold out, it is gone — the next batch
     is never quite the same.</p></div>
   </section>
+  <section class="contact" id="contact">
+    <h2>Get in touch</h2>
+    <p>Questions about a pen, a custom order, or a show? Send a note and
+    we will get back to you.</p>
+    <form id="contactForm" class="contact-form" novalidate>
+      <label>Your name <input name="name" required maxlength="120" autocomplete="name"></label>
+      <label>Email <input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+      <label>Message <textarea name="message" rows="4" required maxlength="5000"></textarea></label>
+      <div class="pay-error" id="contactError" role="alert" hidden></div>
+      <p class="hint" id="contactDone" hidden>Thank you — your message is on its way.</p>
+      <button type="submit" class="primary-btn">Send message</button>
+    </form>
+  </section>
 </main>
 
 <footer>
   <div class="footer-rule"></div>
-  <p id="footerAddress">Dimitris Pens · 412 Inkwell Lane, Olympia, WA 98501</p>
-  <p class="fineprint"><span id="footerFineprint">All sales final on custom work.</span> <a href="#" id="adminLink">Admin</a></p>
+  <form id="signupForm" class="signup-form" novalidate>
+    <label for="signupEmail">Join the mailing list — new pens and show dates, nothing else.</label>
+    <span class="signup-row">
+      <input id="signupEmail" name="email" type="email" required maxlength="200" autocomplete="email" placeholder="you@example.com">
+      <button type="submit">Sign up</button>
+    </span>
+    <span class="hint" id="signupDone" hidden>You're on the list — welcome email sent.</span>
+    <span class="field-err" id="signupError" role="alert" hidden></span>
+  </form>
+  <p id="footerAddress">Bluegrass Artisans LLC · 412 Inkwell Lane, Olympia, WA 98501</p>
+  <p class="fineprint"><span id="footerFineprint">All sales final on custom work.</span></p>
+  <p class="fineprint"><a href="/shipping.html">Shipping</a> · <a href="/returns.html">Returns</a> · <a href="/privacy.html">Privacy</a></p>
 </footer>
 
 <!-- Cart drawer -->
@@ -213,6 +263,7 @@
       <button class="icon-btn" id="closeOrdersBtn" aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
+      <div id="salesSummary" class="sales-summary"></div>
       <div class="orders-filter">
         <select id="ordersStatus" aria-label="Filter by status">
           <option value="">All orders</option>

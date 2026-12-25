@@ -218,6 +218,13 @@ main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
 .price-edit input { width: 70px; padding: 4px 6px; border: 1px solid var(--rule); font-size: 14px; }
 
 /* ---------- About / footer ---------- */
+.shows { margin-top: 40px; }
+.show-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.show-list li { font-size: 15px; }
+.contact { margin-top: 40px; }
+.contact-form { display: grid; gap: 10px; max-width: 560px; }
+.contact-form label { display: grid; gap: 4px; font-size: 14px; }
+.contact-form input, .contact-form textarea { font: inherit; padding: 8px; }
 .about {
   max-width: 640px; margin: 64px auto 0; text-align: center;
   border-top: 1px solid var(--rule); padding-top: 28px;
@@ -228,6 +235,9 @@ main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
 }
 .about p { color: var(--ink-soft); font-size: 15px; }
 footer { text-align: center; padding: 0 20px 40px; color: var(--ink-soft); font-size: 13px; }
+.signup-form { display: grid; gap: 8px; justify-items: center; margin-bottom: 16px; }
+.signup-row { display: inline-flex; gap: 8px; }
+.signup-row input { font: inherit; padding: 8px; min-width: 240px; }
 .footer-rule { border-top: 1px solid var(--rule); max-width: 860px; margin: 0 auto 18px; }
 .fineprint a { color: var(--sold); text-decoration: none; }
 .fineprint a:hover { color: var(--ink-soft); }
@@ -419,6 +429,8 @@ footer { text-align: center; padding: 0 20px 40px; color: var(--ink-soft); font-
 
 /* ---------- Admin orders ---------- */
 .modal.wide { max-width: 760px; }
+.sales-summary { margin-bottom: 14px; }
+.sales-summary h3 { margin: 10px 0 4px; font-size: 15px; }
 .orders-filter { display: flex; gap: 8px; margin-bottom: 12px; }
 .orders-filter select, .orders-filter input { border: 1px solid var(--rule); padding: 7px 9px; font-size: 14px; background: #fffdf8; }
 .orders-filter input { flex: 1; }
