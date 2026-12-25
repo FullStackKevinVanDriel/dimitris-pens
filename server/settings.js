@@ -87,7 +87,7 @@ const FIELDS = [
     label: "Footer line",
     type: "text",
     max: 160,
-    default: "Bluegrass Artisans LLC · 412 Inkwell Lane, Olympia, WA 98501",
+    default: "Bluegrass Artisans LLC · 825 S. Atcher St., Radcliff, KY 40160",
   },
   {
     key: "footer_fineprint",

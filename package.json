@@ -18,7 +18,7 @@
     "start": "node server/index.js",
     "setup": "node scripts/setup.js",
     "hash-password": "node scripts/hash-password.js",
-    "smoke": "node smoke/test.js",
+    "smoke": "node smoke/footer.js && node smoke/test.js",
     "smoke:chrome": "SMOKE_CHANNEL=chrome SMOKE_HEADED=1 node smoke/test.js",
     "migrate": "node scripts/migrate.js up",
     "migrate:down": "node scripts/migrate.js down",
