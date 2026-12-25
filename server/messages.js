@@ -116,6 +116,15 @@ function shippedBody(o, s) {
   ].join("\n");
 }
 
+function deliveredBody(o, s) {
+  return [
+    `Hello ${o.customer_name}, your order ${o.order_number} is marked as delivered.`, "",
+    "How does it write? Reply to the shop with what you like, or anything that is not right,",
+    "through the contact form at the bottom of the shop page.", "",
+    `-- ${s.shop_name}`
+  ].join("\n");
+}
+
 // Every email goes through the outbox table (shipping_alerts, `kind` says
 // which): queued inside the order transaction so it can't be lost, then
 // sent through Resend after commit (server/email.js). Recipient and body
@@ -132,5 +141,5 @@ async function queueEmail(client, { orderId, kind, recipient, subject, body }) {
 
 module.exports = {
   taxRate, shipCents, checkImage, productRow, PRODUCT_SELECT, decryptOrder, EMAIL_RE,
-  alertBody, confirmationBody, shippedBody, queueEmail
+  alertBody, confirmationBody, shippedBody, deliveredBody, queueEmail
 };

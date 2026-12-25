@@ -9,7 +9,7 @@ const pii = require("./crypto");
 const settings = require("./settings");
 const email = require("./email");
 const {
-  taxRate, shipCents, decryptOrder, EMAIL_RE, alertBody, confirmationBody, shippedBody, queueEmail
+  taxRate, shipCents, decryptOrder, EMAIL_RE, alertBody, confirmationBody, shippedBody, deliveredBody, queueEmail
 } = require("./messages");
 
 const router = express.Router();
@@ -335,7 +335,7 @@ router.put(
     if (!ORDER_STATUSES.includes(next)) throw httpError(422, "unknown status");
     const s = await settings.getAll();
     const client = await pool.connect();
-    let shippedEmailId = null, order;
+    let customerEmailId = null, order;
     try {
       await client.query("BEGIN");
       const { rows } = await client.query("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [req.params.id]);
@@ -357,15 +357,21 @@ router.put(
          WHERE id = $1 RETURNING *`, [cur.id, next, tracking]);
       order = decryptOrder(up[0]);
       if (next === "shipped" && order.customer_email) {
-        shippedEmailId = await queueEmail(client, {
+        customerEmailId = await queueEmail(client, {
           orderId: order.id, kind: "order_shipped", recipient: order.customer_email,
           subject: `${s.shop_name} — order ${order.order_number} has shipped`, body: shippedBody(order, s)
+        });
+      }
+      if (next === "delivered" && order.customer_email) {
+        customerEmailId = await queueEmail(client, {
+          orderId: order.id, kind: "order_delivered", recipient: order.customer_email,
+          subject: `${s.shop_name} — how is your new pen?`, body: deliveredBody(order, s)
         });
       }
       await client.query("COMMIT");
     } catch (e) { await client.query("ROLLBACK"); throw e; }
     finally { client.release(); }
-    if (shippedEmailId) await email.deliverAlert(shippedEmailId);
+    if (customerEmailId) await email.deliverAlert(customerEmailId);
     res.json({ ok: true, order: (await attachItems(pool, [order]))[0] });
   }),
 );

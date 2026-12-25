@@ -74,6 +74,9 @@ async function orderTests({ order, buyer, buyerEmail, pid }) {
   assert(true, "can't cancel a shipped order (409)");
   r = await api("PUT", "/api/orders/" + order.id + "/status", { status: "delivered" }, 200);
   assert(r.data.order.status === "delivered" && r.data.order.delivered_at, "marked delivered");
+  const deliveredMail = fakeResend.emails[mailsBefore + 1];
+  assert(fakeResend.emails.length === mailsBefore + 2 && deliveredMail.body.to[0] === buyerEmail &&
+    /contact form/.test(deliveredMail.body.text), "delivered email asks the customer for feedback");
   const p6Before = (await api("GET", "/api/products", undefined, 200)).data.find((p) => p.id === "p6").inventory;
   r = await api("PUT", "/api/orders/" + order2.id + "/status", { status: "cancelled" }, 200);
   const p6After = (await api("GET", "/api/products", undefined, 200)).data.find((p) => p.id === "p6").inventory;
